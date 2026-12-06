@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}System settings{% endblock %}{% block heading %}System settings{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-5"><div class="card"><div class="card-header">Processing defaults</div><div class="card-body"><form method="post">{% csrf_token %}
+{% for f in form %}<div class="mb-3"><label class="form-label">{{ f.label }}</label>{{ f }}<div class="form-text">{{ f.help_text }}</div>{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">Save settings</button></form></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">AI models &amp; dependencies</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Component</th><th>Path</th><th>Needed for</th><th>Status</th></tr></thead><tbody>
+{% for m in models %}<tr><td>{{ m.name }}</td><td class="small text-muted">{{ m.path }}</td><td class="small">{{ m.required_for }}</td><td>{% if m.ok %}<span class="badge text-bg-success">ready</span>{% else %}<span class="badge text-bg-warning">{{ m.note|default:"missing" }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card-footer small text-muted">Model paths are set in <code>.env</code> (see <code>docs/AI_MODEL_SETUP.md</code>) and require a server restart. Features whose models are missing stay disabled and say why - nothing is simulated.</div></div></div></div>{% endblock %}

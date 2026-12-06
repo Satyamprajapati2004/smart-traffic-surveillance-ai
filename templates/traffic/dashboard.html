@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Dashboard{% endblock %}{% block heading %}Command center{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-3"><select name="camera" class="form-select form-select-sm"><option value="">All cameras</option>
+    {% for c in cameras %}<option value="{{ c.id }}" {% if selected_camera == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><input type="date" name="from" value="{{ date_from }}" class="form-control form-control-sm"></div>
+  <div class="col-6 col-md-2"><input type="date" name="to" value="{{ date_to }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><button class="btn btn-sm btn-primary">Apply</button></div>
+  <div class="col text-md-end small text-muted"><span class="dot {% if live_count %}running{% endif %}"></span>{{ live_count }} live camera(s) of {{ camera_total }} configured</div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-car-on float-end"></i><div class="l">Sampled detections</div><div class="v">{{ totals.detections }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-fingerprint float-end"></i><div class="l">Unique vehicles tracked</div><div class="v">{{ totals.unique_vehicles }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-arrows-left-right float-end"></i><div class="l">Line crossings</div><div class="v">{{ totals.crossings }}</div><div class="small text-muted">in {{ totals.crossings_in }} / out {{ totals.crossings_out }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-rectangle-list float-end"></i><div class="l">Plates recognised</div><div class="v">{{ totals.plates }}</div><div class="small text-muted">{{ totals.plates_valid }} valid format</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-triangle-exclamation float-end"></i><div class="l">Violation events</div><div class="v">{{ totals.violations }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat"><i class="fa-solid fa-user-check float-end"></i><div class="l">Awaiting review</div><div class="v">{{ totals.violations_pending }}</div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  {% for t,v in totals.by_type.items %}<div class="col-4 col-lg-2"><div class="kpi-chip d-flex justify-content-between"><span class="text-capitalize">{{ t }}</span><b>{{ v }}</b></div></div>{% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-header">Unique vehicles per hour (last 24 h)</div><div class="card-body"><div class="chart-box"><canvas id="cHourly"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header">Vehicle mix</div><div class="card-body"><div class="chart-box"><canvas id="cMix"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Violation categories</div><div class="card-body"><div class="chart-box"><canvas id="cViol"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Camera-wise statistics</div><div class="card-body"><div class="chart-box"><canvas id="cCam"></canvas></div></div></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-header d-flex justify-content-between">Latest violation events <a class="small" href="{% url 'violations' %}">All</a></div>
+    <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>Time</th><th>Type</th><th>Camera</th><th>Plate</th><th>Status</th></tr></thead><tbody>
+    {% for v in recent_violations %}<tr><td>{{ v.detected_at|date:"d M H:i" }}</td><td><a href="{% url 'violation_detail' v.pk %}">{{ v.get_violation_type_display }}</a></td><td>{{ v.camera|default:"-" }}</td><td>{{ v.plate_text|default:"n/a" }}</td><td><span class="badge text-bg-{{ v.status|badge }}">{{ v.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No violation events yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-header">Recent video jobs</div><ul class="list-group list-group-flush">
+    {% for j in recent_jobs %}<li class="list-group-item bg-transparent text-reset d-flex justify-content-between"><a href="{% url 'job_detail' j.pk %}">{{ j.title }}</a><span class="badge text-bg-{{ j.status|badge }}">{{ j.get_status_display }}</span></li>
+    {% empty %}<li class="list-group-item bg-transparent text-muted">No jobs yet. <a href="{% url 'surveillance' %}">Upload a video</a>.</li>{% endfor %}</ul>
+    {% if recent_errors %}<div class="card-footer small text-danger">{% for e in recent_errors %}<div><i class="fa-solid fa-circle-exclamation me-1"></i>{{ e.message|truncatechars:90 }}</div>{% endfor %}</div>{% endif %}</div></div>
+</div>
+{{ charts|json_script:"chartData" }}{{ totals|json_script:"totalsData" }}
+{% endblock %}
+{% block scripts %}<script>
+const C=JSON.parse(document.getElementById('chartData').textContent), T=JSON.parse(document.getElementById('totalsData').textContent);
+const types=Object.keys(C.hourly_types.datasets);
+mkChart('cHourly',{type:'bar',data:{labels:C.hourly_types.labels,datasets:types.map((t,i)=>({label:t,data:C.hourly_types.datasets[t],backgroundColor:PALETTE[i%6]}))},options:{scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true}}}});
+mkChart('cMix',{type:'doughnut',data:{labels:Object.keys(T.by_type),datasets:[{data:Object.values(T.by_type),backgroundColor:PALETTE}]}});
+mkChart('cViol',{type:'bar',data:{labels:C.violation_types.labels,datasets:[{label:'Events',data:C.violation_types.values,backgroundColor:'#f59e0b'}]},options:{indexAxis:'y'}});
+mkChart('cCam',{type:'bar',data:{labels:C.cameras.map(c=>c.name),datasets:[{label:'Vehicles',data:C.cameras.map(c=>c.vehicles),backgroundColor:'#2f7cf6'},{label:'Violations',data:C.cameras.map(c=>c.violations),backgroundColor:'#ef4444'}]}});
+</script>{% endblock %}

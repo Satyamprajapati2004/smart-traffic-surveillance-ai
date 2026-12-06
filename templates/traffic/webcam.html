@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Webcam monitoring{% endblock %}{% block heading %}Live webcam testing{% endblock %}
+{% block content %}
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span><span class="dot" id="wdot"></span>Live annotated feed</span><span class="small text-muted" id="wstat">idle</span></div>
+<div class="card-body"><div id="wbox"><div class="feed-ph"><div><i class="fa-solid fa-video fa-2x mb-2"></i><div>Select a camera and press Start.</div></div></div></div>
+<div class="row g-2 mt-2 text-center">
+<div class="col-6 col-md-3"><div class="kpi-chip">FPS<br><b id="mFps">-</b></div></div><div class="col-6 col-md-3"><div class="kpi-chip">Latency<br><b id="mLat">-</b></div></div>
+<div class="col-6 col-md-3"><div class="kpi-chip">CPU / RAM<br><b id="mRes">-</b></div></div><div class="col-6 col-md-3"><div class="kpi-chip">Reconnects<br><b id="mRec">-</b></div></div>
+<div class="col-4"><div class="kpi-chip">IN<br><b id="mIn">0</b></div></div><div class="col-4"><div class="kpi-chip">OUT<br><b id="mOut">0</b></div></div><div class="col-4"><div class="kpi-chip">Tracked IDs<br><b id="mUniq">0</b></div></div></div>
+<div id="wErr" class="alert alert-danger mt-3 d-none"></div></div></div></div>
+<div class="col-lg-4"><div class="card mb-3"><div class="card-header">Camera</div><div class="card-body">
+<div class="mb-2"><label class="form-label">Camera index</label><div class="input-group"><select id="wIdx" class="form-select"><option value="0">0 (default / laptop)</option><option value="1">1 (USB)</option><option value="2">2</option><option value="3">3</option></select>
+<button class="btn btn-outline-light" id="probe" type="button"><i class="fa-solid fa-magnifying-glass"></i> Detect</button></div><div class="form-text" id="probeTxt">The webcam must be attached to the computer running the Django server.</div></div>
+<div class="d-flex gap-2"><button class="btn btn-primary flex-fill" id="wStart"><i class="fa-solid fa-play me-1"></i>Start</button><button class="btn btn-outline-light flex-fill" id="wStop"><i class="fa-solid fa-stop me-1"></i>Stop</button></div>
+<div class="form-text mt-2">Counting line, lanes and rules come from the webcam's camera record (<a href="{% url 'camera_list' %}">edit configuration</a>). Plate reading needs a plate model (see System settings).</div></div></div>
+<div class="card"><div class="card-header">Webcam records</div><ul class="list-group list-group-flush">{% for w in webcams %}<li class="list-group-item bg-transparent text-reset d-flex justify-content-between"><a href="{% url 'camera_detail' w.pk %}">{{ w.name }}</a><span class="badge text-bg-{{ w.status|badge }}">{{ w.get_status_display }}</span></li>{% empty %}<li class="list-group-item bg-transparent text-muted">None yet.</li>{% endfor %}</ul></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+let camId=null,timer=null;const $=id=>document.getElementById(id);
+$('probe').onclick=async()=>{$('probeTxt').textContent='Probing local cameras...';const j=await (await fetch("{% url 'api_webcams' %}")).json();
+$('wIdx').innerHTML='';(j.cameras||[]).forEach(c=>{const o=document.createElement('option');o.value=c.index;o.textContent=`${c.index} - ${c.width}x${c.height}`;$('wIdx').appendChild(o)});
+$('probeTxt').textContent=(j.cameras||[]).length?`${j.cameras.length} camera(s) found.`:'No working camera found. Check that it is connected and not used by another app.'};
+$('wStart').onclick=async()=>{$('wErr').classList.add('d-none');const r=await postJSON("{% url 'webcam_start' %}",{index:$('wIdx').value});
+if(!r.ok){$('wErr').textContent=r.error||'Could not start';$('wErr').classList.remove('d-none');return}camId=r.camera_id;
+$('wbox').innerHTML=`<img class="feed" src="/stream/${camId}.mjpg?t=${Date.now()}">`;if(timer)clearInterval(timer);timer=setInterval(poll,1500)};
+$('wStop').onclick=async()=>{if(!camId)return;await postJSON(`/cameras/${camId}/stop/`);clearInterval(timer);$('wbox').innerHTML='<div class="feed-ph">Stopped</div>';$('wstat').textContent='stopped';$('wdot').className='dot'};
+async function poll(){try{const s=await (await fetch(`/api/cameras/${camId}/stats/`)).json();const k=s.counts||{};
+$('wdot').className='dot '+({connected:'online',connecting:'connecting',reconnecting:'reconnecting',failed:'error'}[s.connection]||'');$('wstat').textContent=s.connection;
+$('mFps').textContent=s.fps;$('mLat').textContent=(s.latency_ms||0)+' ms';$('mRes').textContent=(s.cpu_percent==null?'-':Math.round(s.cpu_percent)+'%')+' / '+(s.rss_mb?Math.round(s.rss_mb)+' MB':'-');$('mRec').textContent=s.reconnects||0;
+$('mIn').textContent=k.total_in||0;$('mOut').textContent=k.total_out||0;$('mUniq').textContent=k.unique||0;
+if(s.state==='error'||s.connection==='failed'){$('wErr').textContent=s.error||'Camera failed';$('wErr').classList.remove('d-none')}}catch(e){}}
+</script>{% endblock %}

@@ -1,0 +1,4 @@
+{% if cameras %}<div class="col-6 col-md-2"><label class="form-label small">Camera</label><select name="camera" class="form-select form-select-sm"><option value="">All</option>
+{% for c in cameras %}<option value="{{ c.id }}" {% if request.GET.camera == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+<div class="col-6 col-md-2"><label class="form-label small">From</label><input type="date" name="from" value="{{ request.GET.from }}" class="form-control form-control-sm"></div>
+<div class="col-6 col-md-2"><label class="form-label small">To</label><input type="date" name="to" value="{{ request.GET.to }}" class="form-control form-control-sm"></div>

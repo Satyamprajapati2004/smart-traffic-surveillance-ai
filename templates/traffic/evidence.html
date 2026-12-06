@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Evidence gallery{% endblock %}{% block heading %}Evidence gallery{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-3">{% include "partials/filters.html" %}
+<div class="col-6 col-md-2"><label class="form-label small">Kind</label><select name="kind" class="form-select form-select-sm"><option value="">All</option>{% for v,l in kinds %}<option value="{{ v }}" {% if request.GET.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="col-auto"><button class="btn btn-sm btn-primary">Filter</button></div></form>
+<div class="row g-3">{% for e in page %}<div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><a href="#" data-bs-toggle="modal" data-bs-target="#imgModal" data-src="{{ e.image.url }}" data-cap="{{ e.caption }}"><img class="thumb" src="{{ e.image.url }}" loading="lazy"></a>
+<div class="card-body p-2 small"><span class="badge text-bg-secondary">{{ e.get_kind_display }}</span>{% if e.violation %} <span class="badge text-bg-{{ e.violation.status|badge }}">{{ e.violation.get_status_display }}</span>{% endif %}<div class="mt-1">{{ e.caption|truncatechars:42 }}</div><div class="text-muted">{{ e.camera|default:"video" }} - {{ e.created_at|date:"d M H:i" }}</div></div></div></div>
+{% empty %}<div class="col-12"><div class="alert alert-info">No evidence images yet.</div></div>{% endfor %}</div>
+{% include "partials/pagination.html" %}
+<div class="modal fade" id="imgModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content"><div class="modal-body p-2"><img id="mImg" class="img-fluid w-100"><div id="mCap" class="small text-muted mt-2"></div></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>document.getElementById('imgModal').addEventListener('show.bs.modal',e=>{const a=e.relatedTarget;document.getElementById('mImg').src=a.dataset.src;document.getElementById('mCap').textContent=a.dataset.cap})</script>{% endblock %}

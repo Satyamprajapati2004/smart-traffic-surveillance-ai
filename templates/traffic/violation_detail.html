@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Violation #{{ v.pk }}{% endblock %}{% block heading %}{{ v.get_violation_type_display }} <span class="badge text-bg-{{ v.status|badge }} fs-6">{{ v.get_status_display }}</span>{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-8"><div class="card"><div class="card-body">{% if v.evidence %}<a href="{{ v.evidence.url }}" target="_blank"><img class="feed" src="{{ v.evidence.url }}"></a>
+<div class="mt-2"><a href="{{ v.evidence.url }}" download class="btn btn-sm btn-outline-light"><i class="fa-solid fa-download me-1"></i>Download evidence</a></div>{% else %}<div class="feed-ph">No evidence image</div>{% endif %}</div></div></div>
+<div class="col-lg-4"><div class="card mb-3"><div class="card-header">Details</div><div class="card-body small">
+<div><b>When:</b> {{ v.detected_at|date:"d M Y H:i:s" }}</div><div><b>Camera:</b> {{ v.camera|default:"video job" }}{% if v.job %} (<a href="{% url 'job_detail' v.job_id %}">{{ v.job.title }}</a>){% endif %}</div>
+<div><b>Vehicle:</b> {{ v.vehicle_type|default:"-" }}{% if v.track_id %} - tracking ID #{{ v.track_id }}{% endif %}</div>
+<div><b>Registration:</b> {% if v.plate_text %}<a href="{% url 'plate_history' v.plate_text %}">{{ v.plate_text }}</a>{% else %}not available{% endif %}</div>
+<div><b>Confidence:</b> {{ v.confidence|pct }}</div><div><b>Video time:</b> {{ v.timestamp_seconds|floatformat:1 }} s</div>
+<div class="mt-2">{{ v.description }}</div>{% if v.extra %}<div class="mt-2 text-muted">{% for k,x in v.extra.items %}{{ k }}: {{ x }}<br>{% endfor %}</div>{% endif %}
+{% if v.reviewed_by %}<hr><div>Reviewed by {{ v.reviewed_by }} on {{ v.reviewed_at|date:"d M Y H:i" }}</div>{% if v.review_note %}<div class="fst-italic">"{{ v.review_note }}"</div>{% endif %}{% endif %}</div></div>
+{% if is_admin %}<div class="card"><div class="card-header">Human review</div><div class="card-body"><form method="post" action="{% url 'review_violation' v.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+<textarea name="note" rows="3" class="form-control mb-2" placeholder="Reviewer note (optional)">{{ v.review_note }}</textarea>
+<div class="d-flex gap-2"><button name="action" value="confirmed" class="btn btn-danger flex-fill">Confirm</button><button name="action" value="dismissed" class="btn btn-outline-light flex-fill">Dismiss</button><button name="action" value="review" class="btn btn-outline-light">Reopen</button></div></form></div></div>
+{% else %}<div class="alert alert-secondary small">Only administrators can confirm or dismiss events.</div>{% endif %}</div></div>
+{% if same_plate %}<div class="card mt-3"><div class="card-header">Other events for this plate</div><ul class="list-group list-group-flush">{% for o in same_plate %}<li class="list-group-item bg-transparent text-reset"><a href="{% url 'violation_detail' o.pk %}">{{ o.get_violation_type_display }}</a> {{ o.detected_at|date:"d M Y H:i" }}</li>{% endfor %}</ul></div>{% endif %}
+<a class="btn btn-outline-light mt-3" href="{% url 'violations' %}">Back to list</a>{% endblock %}

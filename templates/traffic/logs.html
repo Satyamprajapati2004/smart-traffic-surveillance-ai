@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}System logs{% endblock %}{% block heading %}System logs{% endblock %}
+{% block content %}
+<form method="get" class="mb-3"><select name="level" class="form-select form-select-sm d-inline-block w-auto" onchange="this.form.submit()"><option value="">All levels</option><option value="info" {% if request.GET.level == 'info' %}selected{% endif %}>Info</option><option value="warning" {% if request.GET.level == 'warning' %}selected{% endif %}>Warning</option><option value="error" {% if request.GET.level == 'error' %}selected{% endif %}>Error</option></select></form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>Time</th><th>Level</th><th>Source</th><th>Message</th></tr></thead><tbody>
+{% for l in page %}<tr><td class="text-nowrap small">{{ l.created_at|date:"d M Y H:i:s" }}</td><td><span class="badge text-bg-{{ l.level|badge }}">{{ l.level }}</span></td><td class="small">{{ l.source }}</td><td class="small">{{ l.message }}</td></tr>{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No log entries.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pagination.html" %}{% endblock %}

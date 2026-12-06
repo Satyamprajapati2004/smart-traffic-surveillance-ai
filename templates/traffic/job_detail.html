@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}{{ job.title }}{% endblock %}{% block heading %}{{ job.title }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="card-header d-flex justify-content-between align-items-center">Annotated result
+  <span id="jobBadge" class="badge text-bg-{{ job.status|badge }}">{{ job.get_status_display }}</span></div><div class="card-body">
+{% if job.annotated_video %}<video class="feed" controls preload="metadata" src="{{ job.annotated_video.url }}"></video>
+<div class="small text-muted mt-2">If the video does not play in your browser, download it (OpenCV writes MPEG-4 Part 2; install FFmpeg on PATH for automatic H.264 conversion).
+ <a href="{{ job.annotated_video.url }}" download>Download annotated video</a></div>
+{% else %}<div class="feed-ph" id="ph">{% if job.is_active %}<div><div class="spinner-border mb-2"></div><div>Processing... the annotated video appears when finished.</div></div>{% else %}No annotated video available.{% endif %}</div>{% endif %}
+<div class="progress mt-3" style="height:10px"><div id="bar" class="progress-bar progress-bar-striped {% if job.is_active %}progress-bar-animated{% endif %}" style="width:{{ job.progress }}%"></div></div>
+<div class="d-flex justify-content-between small text-muted mt-1"><span id="pTxt">{{ job.progress }}% - frame {{ job.processed_frames }} / {{ job.total_frames }}</span><span id="fpsTxt">{{ job.avg_fps|floatformat:1 }} FPS</span></div>
+<div id="err" class="alert alert-danger mt-3 {% if not job.error_message %}d-none{% endif %}">{{ job.error_message }}</div></div></div></div>
+<div class="col-lg-4"><div class="card mb-3"><div class="card-header">Results</div><div class="card-body">
+<div class="row g-2 text-center"><div class="col-6"><div class="kpi-chip">Unique vehicles<br><b>{{ tracks }}</b></div></div>
+<div class="col-6"><div class="kpi-chip">Crossings in / out<br><b>{{ counts.total_in|default:0 }} / {{ counts.total_out|default:0 }}</b></div></div>
+<div class="col-6"><div class="kpi-chip">Plates<br><b>{{ counts.plates|default:0 }}</b></div></div><div class="col-6"><div class="kpi-chip">Violations<br><b>{{ counts.violations|default:0 }}</b></div></div></div>
+{% if summary.latency_ms %}<hr><div class="small">Latency mean {{ summary.latency_ms.mean_ms|floatformat:0 }} ms - p95 {{ summary.latency_ms.p95_ms|floatformat:0 }} ms<br>
+Wall time {{ summary.wall_seconds }} s{% if summary.peak_rss_mb %} - peak memory {{ summary.peak_rss_mb|floatformat:0 }} MB{% endif %}{% if summary.avg_cpu_percent %} - CPU {{ summary.avg_cpu_percent|floatformat:0 }}%{% endif %}<br>Detector: {{ summary.detector }}</div>{% endif %}
+{% if counts.lines %}<hr><div class="small fw-bold">Counting lines</div>{% for n,l in counts.lines.items %}<div class="small">{{ n }}: in {{ l.in }} / out {{ l.out }}</div>{% endfor %}{% endif %}
+</div></div>
+{% if summary.rules %}<div class="card mb-3"><div class="card-header">AI module status</div><div class="card-body py-2">
+{% for r in summary.rules %}<div class="rule-row"><span class="dot {% if r.enabled %}online{% endif %}"></span><div><b>{{ r.label }}</b>{% if not r.enabled %}<div class="text-muted">{{ r.reason }}</div>{% endif %}</div></div>{% endfor %}
+<div class="rule-row"><span class="dot {% if summary.anpr.enabled %}online{% endif %}"></span><div><b>ANPR</b>{% if not summary.anpr.enabled %}<div class="text-muted">{{ summary.anpr.reason }}</div>{% endif %}</div></div></div></div>{% endif %}
+<div class="d-grid gap-2">
+<a class="btn btn-outline-light" href="{% url 'job_report' job.pk %}"><i class="fa-solid fa-file-pdf me-1"></i>PDF report</a>
+<a class="btn btn-outline-light" href="{% url 'job_evidence_zip' job.pk %}"><i class="fa-solid fa-file-zipper me-1"></i>Download evidence (ZIP)</a>
+{% if job.is_active %}<form method="post" action="{% url 'job_cancel' job.pk %}">{% csrf_token %}<button class="btn btn-outline-warning w-100">Cancel processing</button></form>
+{% else %}<form method="post" action="{% url 'job_rerun' job.pk %}">{% csrf_token %}<button class="btn btn-outline-light w-100">Re-run job</button></form>{% endif %}
+{% if is_admin %}<form method="post" action="{% url 'job_delete' job.pk %}" onsubmit="return confirm('Delete this job and all of its results?')">{% csrf_token %}<button class="btn btn-outline-danger w-100">Delete job</button></form>{% endif %}</div></div>
+<div class="col-12"><div class="card"><div class="card-header">Violation candidates from this job</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Evidence</th><th>Type</th><th>Plate</th><th>Confidence</th><th>Status</th></tr></thead><tbody>
+{% for v in violations %}<tr><td style="width:90px">{% if v.evidence %}<img class="thumb" src="{{ v.evidence.url }}">{% endif %}</td><td><a href="{% url 'violation_detail' v.pk %}">{{ v.get_violation_type_display }}</a></td><td>{{ v.plate_text|default:"n/a" }}</td><td>{{ v.confidence|pct }}</td><td><span class="badge text-bg-{{ v.status|badge }}">{{ v.get_status_display }}</span></td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted text-center py-3">None. Rules that need calibration or models are listed under "AI module status".</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>{% endblock %}
+{% block scripts %}{% if job.is_active %}<script>
+(async function poll(){try{const r=await fetch("{% url 'job_status' job.pk %}");const j=await r.json();
+document.getElementById('bar').style.width=j.progress+'%';document.getElementById('pTxt').textContent=`${j.progress}% - frame ${j.processed} / ${j.total}`;document.getElementById('fpsTxt').textContent=j.fps+' FPS';
+if(!j.active){location.reload();return}}catch(e){}setTimeout(poll,2000)})();</script>{% endif %}{% endblock %}

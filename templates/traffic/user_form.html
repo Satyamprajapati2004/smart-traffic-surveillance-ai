@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Edit user{% endblock %}{% block heading %}Edit {{ edited.username }}{% endblock %}
+{% block content %}<form method="post" class="card p-3" style="max-width:520px">{% csrf_token %}
+{% for f in form %}<div class="mb-3">{% if f.name == 'is_active' %}<div class="form-check">{{ f }} <label class="form-check-label">Account active</label></div>{% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% endif %}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<div><button class="btn btn-primary">Save</button> <a class="btn btn-outline-light" href="{% url 'user_list' %}">Cancel</a></div></form>{% endblock %}

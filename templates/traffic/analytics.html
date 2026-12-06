@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Analytics{% endblock %}{% block heading %}Analytics &amp; reports{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-3">{% include "partials/filters.html" %}<div class="col-auto"><button class="btn btn-sm btn-primary">Apply</button></div>
+<div class="col-12 col-xl text-xl-end"><div class="btn-group btn-group-sm flex-wrap"><a class="btn btn-outline-light" href="{% url 'report_pdf' %}?{{ request.GET.urlencode }}"><i class="fa-solid fa-file-pdf me-1"></i>PDF report</a>
+{% for k in report_kinds %}<a class="btn btn-outline-light" href="{% url 'report_csv' k %}?{{ request.GET.urlencode }}"><i class="fa-solid fa-file-csv me-1"></i>{{ k|capfirst }}</a>{% endfor %}</div></div></form>
+<div class="col-6 col-md-3"><div class="card stat"><div class="l">Unique vehicles</div><div class="v">{{ totals.unique_vehicles }}</div></div></div><div class="col-6 col-md-3"><div class="card stat"><div class="l">Crossings</div><div class="v">{{ totals.crossings }}</div></div></div>
+<div class="col-6 col-md-3"><div class="card stat"><div class="l">Plates</div><div class="v">{{ totals.plates }}</div></div></div><div class="col-6 col-md-3"><div class="card stat"><div class="l">Violations</div><div class="v">{{ totals.violations }}</div></div></div></div>
+<div class="row g-3">
+<div class="col-lg-6"><div class="card"><div class="card-header">Hourly traffic</div><div class="card-body"><div class="chart-box"><canvas id="a1"></canvas></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Daily traffic</div><div class="card-body"><div class="chart-box"><canvas id="a2"></canvas></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Weekly traffic</div><div class="card-body"><div class="chart-box"><canvas id="a3"></canvas></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Monthly traffic</div><div class="card-body"><div class="chart-box"><canvas id="a4"></canvas></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Lane-wise crossings</div><div class="card-body"><div class="chart-box"><canvas id="a5"></canvas></div></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Violation categories</div><div class="card-body"><div class="chart-box"><canvas id="a6"></canvas></div></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">Traffic density (hour of day x weekday)</div><div class="card-body"><div class="chart-box" style="height:300px"><canvas id="a7"></canvas></div></div></div></div>
+<div class="col-lg-5"><div class="card"><div class="card-header">Camera-wise statistics</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Camera</th><th>Veh.</th><th>Plates</th><th>Viol.</th><th>Cross.</th></tr></thead><tbody>
+{% for c in charts.cameras %}<tr><td><a href="{% url 'camera_detail' c.id %}">{{ c.name }}</a></td><td>{{ c.vehicles }}</td><td>{{ c.plates }}</td><td>{{ c.violations }}</td><td>{{ c.crossings }}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted text-center">No cameras</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{{ charts|json_script:"chartData" }}{% endblock %}
+{% block scripts %}<script>
+const C=JSON.parse(document.getElementById('chartData').textContent);
+const line=(id,s,label,color)=>mkChart(id,{type:'bar',data:{labels:s.labels,datasets:[{label,data:s.values,backgroundColor:color}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+line('a1',C.hourly,'Vehicles','#2f7cf6');line('a2',C.daily,'Vehicles','#22d3ee');line('a3',C.weekly,'Vehicles','#22c55e');line('a4',C.monthly,'Vehicles','#a78bfa');
+mkChart('a5',{type:'bar',data:{labels:C.lanes.labels,datasets:[{label:'Crossings',data:C.lanes.values,backgroundColor:'#f59e0b'}]},options:{plugins:{legend:{display:false}}}});
+mkChart('a6',{type:'doughnut',data:{labels:C.violation_types.labels,datasets:[{data:C.violation_types.values,backgroundColor:PALETTE}]}});
+const days=['','Sun','Mon','Tue','Wed','Thu','Fri','Sat'];const mx=Math.max(1,...C.density.map(d=>d.n));
+mkChart('a7',{type:'bubble',data:{datasets:[{label:'Vehicles',data:C.density.map(d=>({x:d.x,y:d.y,r:4+16*d.n/mx,n:d.n})),backgroundColor:'rgba(47,124,246,.6)'}]},
+options:{scales:{x:{min:-1,max:24,title:{display:true,text:'Hour of day'}},y:{min:0,max:8,ticks:{callback:v=>days[v]||''}}},plugins:{tooltip:{callbacks:{label:c=>`${days[c.raw.y]} ${c.raw.x}:00 - ${c.raw.n} vehicles`}},legend:{display:false}}}});
+</script>{% endblock %}

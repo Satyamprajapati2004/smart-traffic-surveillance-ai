@@ -1,0 +1,29 @@
+{
+  "counting_lines": [
+    {"name": "Stop line", "points": [[0.05, 0.62], [0.95, 0.62]], "invert": false}
+  ],
+  "lanes": [
+    {"name": "Lane 1", "polygon": [[0.05, 0.3], [0.35, 0.3], [0.35, 1.0], [0.05, 1.0]]},
+    {"name": "Lane 2", "polygon": [[0.35, 0.3], [0.65, 0.3], [0.65, 1.0], [0.35, 1.0]]},
+    {"name": "Lane 3", "polygon": [[0.65, 0.3], [0.95, 0.3], [0.95, 1.0], [0.65, 1.0]]}
+  ],
+  "confidence": 0.35,
+  "frame_stride": 1,
+  "anpr": {"enabled": true},
+  "violations": {
+    "red_light": {
+      "enabled": true,
+      "stop_line": [[0.05, 0.62], [0.95, 0.62]],
+      "direction": "in",
+      "signal": {"mode": "external"}
+    },
+    "wrong_way": {"enabled": true, "allowed_vector": [0, 1], "confirm_frames": 5},
+    "restricted_zone": {"enabled": false, "polygon": [[0.1, 0.1], [0.4, 0.1], [0.4, 0.3], [0.1, 0.3]], "vehicle_types": ["truck"]},
+    "overspeed": {
+      "enabled": true, "mode": "gates", "limit_kmh": 40, "tolerance_kmh": 3,
+      "gates": {"line_a": [[0.05, 0.45], [0.95, 0.45]], "line_b": [[0.05, 0.75], [0.95, 0.75]], "distance_m": 12.0}
+    },
+    "helmet": {"enabled": false, "model_path": "models/helmet_model.pt"},
+    "seatbelt": {"enabled": false, "model_path": "models/seatbelt_model.pt"}
+  }
+}

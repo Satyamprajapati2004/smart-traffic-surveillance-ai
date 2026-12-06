@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Video upload{% endblock %}{% block heading %}Video upload testing{% endblock %}
+{% block content %}
+<div class="row g-3">
+<div class="col-lg-5"><div class="card"><div class="card-header"><i class="fa-solid fa-upload me-2"></i>Upload &amp; process a video</div><div class="card-body">
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{% for f in form %}<div class="mb-3"><label class="form-label">{{ f.label }}</label>{{ f }}{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}
+{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary" type="submit" data-loading="Uploading..."><i class="fa-solid fa-play me-1"></i>Upload and process</button>
+<div class="form-text mt-2">Processing runs in the background; you can leave this page. Formats: MP4, AVI, MOV, MKV, M4V, WMV, WEBM.</div></form></div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">Processing jobs</div><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>Title</th><th>Status</th><th>Progress</th><th>Created</th></tr></thead><tbody>
+{% for j in jobs %}<tr><td><a href="{% url 'job_detail' j.pk %}">{{ j.title }}</a>{% if j.camera %}<div class="small text-muted">{{ j.camera }}</div>{% endif %}</td>
+<td><span class="badge text-bg-{{ j.status|badge }}">{{ j.get_status_display }}</span></td>
+<td style="min-width:120px"><div class="progress" style="height:8px"><div class="progress-bar" style="width:{{ j.progress }}%"></div></div><small class="text-muted">{{ j.progress }}%</small></td>
+<td class="small">{{ j.created_at|date:"d M H:i" }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No jobs yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pagination.html" with page=jobs %}</div></div>
+{% endblock %}

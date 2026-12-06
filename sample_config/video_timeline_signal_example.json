@@ -1,0 +1,10 @@
+{
+  "_comment": "For UPLOADED videos there is no live signal feed. Describe the signal phases you observed in the footage (seconds from video start).",
+  "violations": {
+    "red_light": {
+      "enabled": true,
+      "stop_line": [[0.1, 0.6], [0.9, 0.6]],
+      "signal": {"mode": "timeline", "timeline": [[0, 12, "green"], [12, 40, "red"], [40, 70, "green"]]}
+    }
+  }
+}

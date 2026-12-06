@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}ANPR{% endblock %}{% block heading %}ANPR management{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-3">{% include "partials/filters.html" %}
+<div class="col-6 col-md-2"><label class="form-label small">Plate search</label><input name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="MH12AB"></div>
+<div class="col-6 col-md-2"><label class="form-label small">Status</label><select name="status" class="form-select form-select-sm"><option value="">All</option>{% for v,l in statuses %}<option value="{{ v }}" {% if request.GET.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="col-auto form-check mb-1"><input type="checkbox" class="form-check-input" name="valid" value="1" id="vf" {% if request.GET.valid %}checked{% endif %}><label class="form-check-label small" for="vf">valid Indian format only</label></div>
+<div class="col-auto"><button class="btn btn-sm btn-primary">Search</button> <a class="btn btn-sm btn-outline-light" href="{% url 'report_csv' 'plates' %}?{{ request.GET.urlencode }}"><i class="fa-solid fa-file-csv"></i> CSV</a></div></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Crop</th><th>Registration</th><th>OCR text</th><th>Conf.</th><th>Format</th><th>Seen</th><th>Status</th><th class="text-end">Verify / correct</th></tr></thead><tbody>
+{% for p in page %}<tr><td style="width:110px">{% if p.crop %}<img class="thumb" style="aspect-ratio:3/1" src="{{ p.crop.url }}">{% endif %}</td>
+<td><a class="fw-bold" href="{% url 'plate_history' p.final_text %}">{{ p.final_text }}</a></td><td class="small text-muted">{{ p.raw_text|default:p.plate_text }}</td><td>{{ p.confidence|pct }}</td>
+<td>{% if p.is_valid_format %}<span class="badge text-bg-success">valid</span>{% else %}<span class="badge text-bg-warning">unverified format</span>{% endif %}</td>
+<td class="small">{{ p.detected_at|date:"d M H:i" }}<div class="text-muted">{{ p.camera|default:"video" }}</div></td><td><span class="badge text-bg-{{ p.status|badge }}">{{ p.get_status_display }}</span></td>
+<td class="text-end text-nowrap"><form class="d-inline" method="post" action="{% url 'plate_review' p.pk 'verify' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-success" title="Verify"><i class="fa-solid fa-check"></i></button></form>
+<form class="d-inline" method="post" action="{% url 'plate_review' p.pk 'reject' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-danger" title="Reject"><i class="fa-solid fa-xmark"></i></button></form>
+<form class="d-inline-flex gap-1" method="post" action="{% url 'plate_review' p.pk 'correct' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input name="corrected_text" class="form-control form-control-sm" style="width:120px" placeholder="correct" required><button class="btn btn-sm btn-outline-light"><i class="fa-solid fa-pen"></i></button></form></td></tr>
+{% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No plates recognised yet. ANPR needs a plate-detector model - see System settings &rarr; AI models.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pagination.html" %}{% endblock %}

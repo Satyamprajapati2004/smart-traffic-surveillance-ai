@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Live surveillance{% endblock %}{% block heading %}Live surveillance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><div class="text-muted small">Annotated live feeds from running cameras. Start cameras here or from their dashboards.</div>
+<span class="kpi-chip" id="runChip">0 running</span></div>
+<div class="row g-3">
+{% for c in cameras %}<div class="col-md-6 col-xl-4"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center">
+<span><span class="dot {{ c.status }}" id="dot{{ c.id }}"></span><a href="{% url 'camera_detail' c.pk %}" class="text-reset text-decoration-none">{{ c.name }}</a></span>
+<span class="small text-muted" id="fps{{ c.id }}">-</span></div><div class="card-body">
+<div id="box{{ c.id }}">{% if c.live %}<img class="feed" src="{% url 'mjpeg_stream' c.pk %}" alt="live">{% else %}<div class="feed-ph"><div><i class="fa-solid fa-video-slash fa-2x mb-2"></i><div>Not running</div></div></div>{% endif %}</div>
+<div class="d-flex justify-content-between mt-2 small"><span id="cnt{{ c.id }}" class="text-muted">in 0 / out 0</span><span id="st{{ c.id }}" class="text-muted">{{ c.get_status_display }}</span></div>
+<div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-primary" onclick="act({{ c.id }},'start')"><i class="fa-solid fa-play"></i> Start</button>
+<button class="btn btn-sm btn-outline-light" onclick="act({{ c.id }},'stop')"><i class="fa-solid fa-stop"></i> Stop</button>
+<button class="btn btn-sm btn-outline-light" onclick="act({{ c.id }},'reconnect')"><i class="fa-solid fa-rotate"></i></button></div></div></div></div>
+{% empty %}<div class="col-12"><div class="alert alert-info">No cameras configured. <a href="{% url 'webcam' %}">Use a webcam</a> or <a href="{% url 'camera_list' %}">add a CCTV camera</a>.</div></div>{% endfor %}
+</div>{% endblock %}
+{% block scripts %}<script>
+const live={};
+async function act(id,a){const r=await postJSON(`/cameras/${id}/${a}/`);if(r.message||r.error)toast(r.message||r.error,r.ok?'success':'danger');if(a==='stop'){document.getElementById('box'+id).innerHTML='<div class="feed-ph">Stopped</div>';live[id]=false;}setTimeout(poll,600)}
+async function poll(){try{const j=await (await fetch("{% url 'api_live_status' %}")).json();document.getElementById('runChip').textContent=j.running+' running';
+for(const [id,c] of Object.entries(j.cameras)){const d=document.getElementById('dot'+id);if(!d)continue;
+const map={connected:'online',connecting:'connecting',reconnecting:'reconnecting',failed:'error'};d.className='dot '+(c.state==='running'?'online':(map[c.connection]||''));
+document.getElementById('fps'+id).textContent=c.state==='stopped'?'-':(c.fps+' FPS - '+c.latency_ms+' ms');
+document.getElementById('st'+id).textContent=c.state==='stopped'?'stopped':(c.error?c.error:c.connection);
+const k=c.counts||{};document.getElementById('cnt'+id).textContent=`in ${k.total_in||0} / out ${k.total_out||0} - active ${k.active||0}`;
+const box=document.getElementById('box'+id);if(c.state!=='stopped'&&!live[id]&&!box.querySelector('img')){box.innerHTML=`<img class="feed" src="/stream/${id}.mjpg?t=${Date.now()}">`;live[id]=true}
+if(c.state==='stopped'&&box.querySelector('img')){box.innerHTML='<div class="feed-ph">Stopped</div>';live[id]=false}}}catch(e){}}
+setInterval(poll,2000);poll();
+</script>{% endblock %}

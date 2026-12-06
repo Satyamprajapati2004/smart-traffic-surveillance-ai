@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<form method="post" class="row g-3">{% csrf_token %}
+{% if form.non_field_errors %}<div class="col-12"><div class="alert alert-danger">{{ form.non_field_errors }}</div></div>{% endif %}
+<div class="col-lg-5"><div class="card"><div class="card-header">Connection</div><div class="card-body">
+{% for f in form %}{% if f.name != 'config_json' %}<div class="mb-3">{% if f.name == 'enabled' %}<div class="form-check">{{ f }} <label class="form-check-label">{{ f.label }}</label></div>{% else %}<label class="form-label">{{ f.label }}</label>{{ f }}{% endif %}
+{% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}
+{% if camera and camera.has_password %}<div class="small text-success"><i class="fa-solid fa-lock me-1"></i>A password is stored (encrypted).</div>{% endif %}</div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-header">Configuration (normalised coordinates 0-1; x right, y down)</div><div class="card-body">
+{{ form.config_json }}{% for e in form.config_json.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+<div class="form-text mt-2">Edit counting lines, lanes and violation rules. Rules without their prerequisites (signal source, calibration, model weights) are refused and shown as disabled. See <code>docs/USER_GUIDE.md</code> for every option.</div></div></div></div>
+<div class="col-12"><button class="btn btn-primary" data-loading="Saving..."><i class="fa-solid fa-floppy-disk me-1"></i>Save</button> <a href="{% url 'camera_list' %}" class="btn btn-outline-light">Cancel</a></div></form>
+{% endblock %}

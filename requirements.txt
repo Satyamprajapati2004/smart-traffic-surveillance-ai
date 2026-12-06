@@ -1,0 +1,17 @@
+# SmartTraffic AI - core requirements (Python 3.10 - 3.12 recommended, Windows 10/11 supported)
+Django>=5.0,<6.0
+Pillow>=10.0
+numpy>=1.26
+opencv-python>=4.9          # do NOT also install opencv-python-headless (they conflict)
+psutil>=5.9
+reportlab>=4.0
+cryptography>=42.0
+
+# --- AI stack (vehicle detection + tracking + ANPR) ---
+# On Windows install PyTorch FIRST if you want a specific build (CPU/CUDA), see docs/INSTALLATION.md
+ultralytics>=8.2            # YOLOv8/YOLO11 + built-in ByteTrack
+easyocr>=1.7                # OCR engine for number plates (PaddleOCR is an alternative, see AI_MODEL_SETUP.md)
+
+# --- Background processing (optional: set USE_CELERY=1 in .env) ---
+celery>=5.3
+redis>=5.0

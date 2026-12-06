@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}{{ camera.name }}{% endblock %}{% block heading %}{{ camera.name }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+<div class="col-lg-8"><div class="card"><div class="card-header d-flex justify-content-between align-items-center"><span><span class="dot {{ camera.status }}" id="cdot"></span><span id="cstat">{{ camera.get_status_display }}</span></span><span class="small text-muted" id="cfps"></span></div>
+<div class="card-body"><div id="cbox">{% if live %}<img class="feed" src="{% url 'mjpeg_stream' camera.pk %}">{% else %}<div class="feed-ph">Camera not running</div>{% endif %}</div>
+<div class="d-flex flex-wrap gap-2 mt-3">
+<form method="post" action="{% url 'camera_start' camera.pk %}">{% csrf_token %}<button class="btn btn-primary" {% if live %}disabled{% endif %}><i class="fa-solid fa-plug me-1"></i>Connect</button></form>
+<form method="post" action="{% url 'camera_stop' camera.pk %}">{% csrf_token %}<button class="btn btn-outline-light" {% if not live %}disabled{% endif %}>Disconnect</button></form>
+<form method="post" action="{% url 'camera_reconnect' camera.pk %}">{% csrf_token %}<button class="btn btn-outline-light" {% if not live %}disabled{% endif %}><i class="fa-solid fa-rotate me-1"></i>Reconnect</button></form>
+{% if is_admin %}<button class="btn btn-outline-light" id="testBtn"><i class="fa-solid fa-vial me-1"></i>Test connection</button><a class="btn btn-outline-light" href="{% url 'camera_edit' camera.pk %}">Edit</a>
+<form method="post" action="{% url 'camera_delete' camera.pk %}" onsubmit="return confirm('Delete this camera?')">{% csrf_token %}<button class="btn btn-outline-danger">Delete</button></form>{% endif %}</div>
+<div id="testRes" class="alert mt-3 d-none"></div>
+{% if camera.last_error %}<div class="alert alert-warning mt-3 mb-0 small">Last error: {{ camera.last_error }}</div>{% endif %}</div></div></div>
+<div class="col-lg-4"><div class="card mb-3"><div class="card-header">Camera</div><div class="card-body small">
+<div>Type: {{ camera.get_source_type_display }}</div><div>Location: {{ camera.location|default:"-" }}</div>
+<div>Source: {% if camera.source_type == 'rtsp' %}{{ camera.masked_url }}{% else %}webcam index {{ camera.webcam_index }}{% endif %}</div>
+<div>Last seen: {{ camera.last_seen|date:"d M Y H:i"|default:"-" }}</div></div></div>
+<div class="card mb-3"><div class="card-header">Live metrics</div><div class="card-body small" id="metrics">Not running.</div></div>
+<div class="card"><div class="card-header">Totals (all time)</div><div class="card-body small">Vehicles tracked: <b>{{ totals.unique_vehicles }}</b><br>Crossings: <b>{{ totals.crossings }}</b><br>Plates: <b>{{ totals.plates }}</b><br>Violations: <b>{{ totals.violations }}</b></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Recent violations</div><ul class="list-group list-group-flush">{% for v in violations %}<li class="list-group-item bg-transparent text-reset"><a href="{% url 'violation_detail' v.pk %}">{{ v.get_violation_type_display }}</a> <span class="text-muted small">{{ v.detected_at|date:"d M H:i" }}</span> <span class="badge text-bg-{{ v.status|badge }} float-end">{{ v.get_status_display }}</span></li>{% empty %}<li class="list-group-item bg-transparent text-muted">None</li>{% endfor %}</ul></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header">Camera log</div><ul class="list-group list-group-flush small">{% for l in logs %}<li class="list-group-item bg-transparent text-reset"><span class="badge text-bg-{{ l.level|badge }}">{{ l.level }}</span> {{ l.message|truncatechars:120 }} <span class="text-muted">{{ l.created_at|date:"d M H:i" }}</span></li>{% empty %}<li class="list-group-item bg-transparent text-muted">No log entries</li>{% endfor %}</ul></div></div>
+</div>{% endblock %}
+{% block scripts %}<script>
+const id={{ camera.pk }};
+async function poll(){try{const s=await (await fetch(`/api/cameras/${id}/stats/`)).json();if(s.state==='stopped'){return}
+document.getElementById('cdot').className='dot '+({connected:'online',connecting:'connecting',reconnecting:'reconnecting',failed:'error'}[s.connection]||'');document.getElementById('cstat').textContent=s.connection;
+document.getElementById('cfps').textContent=s.fps+' FPS';const k=s.counts||{};
+document.getElementById('metrics').innerHTML=`FPS <b>${s.fps}</b> - latency <b>${s.latency_ms} ms</b> (p95 ${s.p95_ms})<br>CPU ${s.cpu_percent==null?'-':Math.round(s.cpu_percent)+'%'} - RAM ${s.rss_mb||'-'} MB<br>Reconnects <b>${s.reconnects}</b> / attempts ${s.attempts}<br>In <b>${k.total_in||0}</b> / out <b>${k.total_out||0}</b> - active ${k.active||0} - unique ${k.unique||0}<hr>`+(s.rules||[]).map(r=>`<div class="rule-row"><span class="dot ${r.enabled?'online':''}"></span><div><b>${r.label}</b>${r.enabled?'':'<div class="text-muted">'+r.reason+'</div>'}</div></div>`).join('')}catch(e){}}
+setInterval(poll,2000);poll();
+const tb=document.getElementById('testBtn');if(tb)tb.onclick=async()=>{tb.disabled=true;const r=document.getElementById('testRes');r.className='alert alert-info mt-3';r.textContent='Testing connection (up to 12 s)...';
+const j=await postJSON("{% url 'camera_test' camera.pk %}");r.className='alert mt-3 alert-'+(j.ok?'success':'danger');r.textContent=j.message+(j.ok&&j.width?` Resolution ${j.width}x${j.height}, ${j.elapsed_ms} ms.`:'');tb.disabled=false};
+</script>{% endblock %}

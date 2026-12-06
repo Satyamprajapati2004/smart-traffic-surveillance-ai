@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Users{% endblock %}{% block heading %}User management{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}{% if u.is_superuser %} <span class="badge text-bg-warning">superuser</span>{% endif %}</td><td class="small">{{ u.email|default:"-" }}</td>
+<td><span class="badge text-bg-{% if u.profile.role == 'admin' or u.is_superuser %}primary{% else %}secondary{% endif %}">{% if u.is_superuser %}admin{% else %}{{ u.profile.role|default:"operator" }}{% endif %}</span></td>
+<td>{% if u.is_active %}<span class="badge text-bg-success">active</span>{% else %}<span class="badge text-bg-secondary">disabled</span>{% endif %}</td><td class="small">{{ u.last_login|date:"d M H:i"|default:"never" }}</td>
+<td class="text-end"><a class="btn btn-sm btn-outline-light" href="{% url 'user_edit' u.pk %}"><i class="fa-solid fa-pen"></i></a></td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-4"><div class="card"><div class="card-header">Add user</div><div class="card-body"><form method="post" action="{% url 'user_add' %}">{% csrf_token %}
+{% for f in form %}<div class="mb-2"><label class="form-label small">{{ f.label }}</label>{{ f }}</div>{% endfor %}<button class="btn btn-primary w-100">Create user</button></form>
+<div class="form-text mt-2"><b>Administrator</b>: cameras, users, settings, confirm/dismiss violations. <b>Operator</b>: run tests, monitor, verify plates, view and export.</div></div></div></div></div>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}CCTV cameras{% endblock %}{% block heading %}CCTV / IP camera management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><div class="text-muted small">RTSP passwords are stored encrypted and never displayed.</div>
+{% if is_admin %}<a class="btn btn-primary" href="{% url 'camera_add' %}"><i class="fa-solid fa-plus me-1"></i>Add camera</a>{% endif %}</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Camera</th><th>Type</th><th>Source</th><th>Status</th><th class="text-end">Actions</th></tr></thead><tbody>
+{% for c in cameras %}<tr><td><a href="{% url 'camera_detail' c.pk %}">{{ c.name }}</a><div class="small text-muted">{{ c.location }}</div></td><td>{{ c.get_source_type_display }}</td>
+<td class="small">{% if c.source_type == 'rtsp' %}{{ c.masked_url }}{% if c.has_password %} <i class="fa-solid fa-lock text-success" title="credentials stored encrypted"></i>{% endif %}{% else %}index {{ c.webcam_index }}{% endif %}</td>
+<td><span class="dot {{ c.status }}"></span>{{ c.get_status_display }}{% if not c.enabled %} <span class="badge text-bg-secondary">disabled</span>{% endif %}</td>
+<td class="text-end text-nowrap">
+<form class="d-inline" method="post" action="{% url 'camera_start' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'camera_list' %}"><button class="btn btn-sm btn-primary" {% if c.live %}disabled{% endif %}><i class="fa-solid fa-plug"></i> Connect</button></form>
+<form class="d-inline" method="post" action="{% url 'camera_stop' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'camera_list' %}"><button class="btn btn-sm btn-outline-light" {% if not c.live %}disabled{% endif %}>Disconnect</button></form>
+<form class="d-inline" method="post" action="{% url 'camera_reconnect' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light" {% if not c.live %}disabled{% endif %}>Reconnect</button></form>
+{% if is_admin %}<a class="btn btn-sm btn-outline-light" href="{% url 'camera_edit' c.pk %}"><i class="fa-solid fa-pen"></i></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No cameras configured.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

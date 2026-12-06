@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load traffic_extras %}
+{% block title %}Vehicle detections{% endblock %}{% block heading %}Vehicle detection records{% endblock %}
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-3">{% include "partials/filters.html" %}
+<div class="col-6 col-md-2"><label class="form-label small">Type</label><select name="type" class="form-select form-select-sm"><option value="">All</option>{% for v,l in types %}<option value="{{ v }}" {% if request.GET.type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="col-6 col-md-2"><label class="form-label small">Search</label><input name="q" value="{{ request.GET.q }}" placeholder="track / lane" class="form-control form-control-sm"></div>
+<div class="col-auto"><button class="btn btn-sm btn-primary">Filter</button> <a class="btn btn-sm btn-outline-light" href="{% url 'vehicles' %}">Reset</a> <a class="btn btn-sm btn-outline-light" href="{% url 'report_csv' 'detections' %}?{{ request.GET.urlencode }}"><i class="fa-solid fa-file-csv"></i> CSV</a></div></form>
+<div class="small text-muted mb-2">{{ total }} sampled detection records (one per tracked vehicle per recording interval, not every frame).</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover table-sm mb-0"><thead><tr><th>Time</th><th>Camera / job</th><th>Track</th><th>Type</th><th>Confidence</th><th>Lane</th><th>Box (px)</th></tr></thead><tbody>
+{% for d in page %}<tr><td>{{ d.created_at|date:"d M Y H:i:s" }}</td><td>{{ d.camera|default:"-" }}{% if d.job_id %} <a class="small" href="{% url 'job_detail' d.job_id %}">job {{ d.job_id }}</a>{% endif %}</td><td>#{{ d.track_id }}</td><td class="text-capitalize">{{ d.vehicle_type }}</td><td>{{ d.confidence|pct }}</td><td>{{ d.lane|default:"-" }}</td><td class="small text-muted">{{ d.x1|floatformat:0 }},{{ d.y1|floatformat:0 }} - {{ d.x2|floatformat:0 }},{{ d.y2|floatformat:0 }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No detections recorded yet. Process a video or start a camera.</td></tr>{% endfor %}</tbody></table></div></div>
+{% include "partials/pagination.html" %}{% endblock %}
